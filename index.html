@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Гра з бульбашками: таблиця множення на 2</title>
+
+<style>
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  font-family: Arial, sans-serif;
+}
+
+#bubbleContainer {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background: linear-gradient(180deg, #dff6ff 0%, #ffffff 100%);
+}
+
+.bubble {
+  position: absolute;
+  cursor: pointer;
+  background-image: url('https://i.ibb.co/Z6YTbpT2/Remove-bg-ai-1721898053748.png');
+  background-size: cover;
+  background-position: center;
+  border-radius: 50%;
+  transition: transform 0.3s, opacity 0.5s, border 0.2s;
+}
+
+.bubble:hover {
+  transform: scale(1.2) rotate(10deg);
+}
+
+.bubble.clicked {
+  border: 3px solid #ffd700;
+}
+
+#questionBox {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 70%;
+  max-width: 650px;
+  padding: 20px;
+  background: #fff;
+  border: 3px solid #3498db;
+  border-radius: 15px;
+  display: none;
+  z-index: 10;
+  text-align: center;
+  box-shadow: 0 0 20px rgba(0,0,0,0.2);
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.options {
+  margin-top: 15px;
+}
+
+.options button {
+  margin: 8px;
+  padding: 10px 22px;
+  border: none;
+  background: #3498db;
+  color: #000;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.options button:hover {
+  background: #1e90ff;
+}
+
+#feedback {
+  margin-top: 10px;
+  font-size: 20px;
+  color: red;
+  font-weight: bold;
+}
+
+#restartBtn {
+  padding: 12px 22px;
+  border: none;
+  background: #3498db;
+  color: #000;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#restartBtn:hover {
+  background: #1e90ff;
+}
+</style>
+</head>
+
+<body>
+<div id="bubbleContainer">
+  <div id="questionBox">
+    <p id="questionText">Запитання з’явиться тут</p>
+    <div class="options" id="options"></div>
+    <div id="feedback"></div>
+  </div>
+</div>
+
+<script>
+const container = document.getElementById('bubbleContainer');
+const questionBox = document.getElementById('questionBox');
+const questionText = document.getElementById('questionText');
+const optionsBox = document.getElementById('options');
+const feedback = document.getElementById('feedback');
+
+const winScreen = document.createElement('div');
+winScreen.style.position = 'absolute';
+winScreen.style.top = '50%';
+winScreen.style.left = '50%';
+winScreen.style.transform = 'translate(-50%, -50%)';
+winScreen.style.background = '#fff';
+winScreen.style.padding = '30px';
+winScreen.style.borderRadius = '15px';
+winScreen.style.textAlign = 'center';
+winScreen.style.boxShadow = '0 0 20px rgba(0,0,0,0.3)';
+winScreen.style.display = 'none';
+winScreen.style.zIndex = '9999';
+winScreen.innerHTML = `<h2>🎉 Перемога!</h2><p>Ти луснув усі бульбашки!</p><button id="restartBtn">Почати знову</button>`;
+container.appendChild(winScreen);
+
+const questions = [
+  { sentence: "2 • 2", options: ["4", "8"], correct: "4" },
+  { sentence: "2 • 3", options: ["6", "5"], correct: "6" },
+  { sentence: "2 • 4", options: ["8", "12"], correct: "8" },
+  { sentence: "2 • 5", options: ["10", "16"], correct: "10" },
+  { sentence: "2 • 6", options: ["12", "18"], correct: "12" },
+  { sentence: "2 • 7", options: ["16", "14"], correct: "14" },
+  { sentence: "2 • 8", options: ["6", "16"], correct: "16" },
+  { sentence: "2 • 9", options: ["18", "20"], correct: "18" },
+  { sentence: "2 • 10", options: ["30", "20"], correct: "20" },
+  { sentence: "2 • 11", options: ["12", "22"], correct: "22" }
+];
+
+const numBubbles = 10;
+let bubbles = [];
+let usedQuestions = [];
+
+function resetGame() {
+  winScreen.style.display = 'none';
+  questionBox.style.display = 'none';
+  feedback.innerText = '';
+  usedQuestions = [];
+  container.querySelectorAll('.bubble').forEach(b => b.remove());
+  bubbles = [];
+  createBubbles();
+}
+
+function createBubbles() {
+  const w = container.offsetWidth;
+  const h = container.offsetHeight;
+
+  for (let i = 0; i < numBubbles; i++) {
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+
+    const size = 90 + Math.random() * 80;
+    bubble.style.width = size + 'px';
+    bubble.style.height = size + 'px';
+
+    bubble.dataset.x = Math.random() * (w - size);
+    bubble.dataset.y = Math.random() * (h - size);
+    bubble.dataset.vx = (Math.random() - 0.5) * 5;
+    bubble.dataset.vy = (Math.random() - 0.5) * 5;
+    bubble.dataset.size = size;
+
+    bubble.style.left = bubble.dataset.x + 'px';
+    bubble.style.top = bubble.dataset.y + 'px';
+
+    bubble.addEventListener('click', () => {
+      bubble.classList.add('clicked');
+      bubble.style.opacity = '0';
+      bubble.style.transform = 'scale(0)';
+
+      setTimeout(() => {
+        bubble.remove();
+        bubbles = bubbles.filter(b => b !== bubble);
+
+        if (bubbles.length === 0) {
+          showWin();
+        } else {
+          showQuestion();
+        }
+      }, 300);
+    });
+
+    container.appendChild(bubble);
+    bubbles.push(bubble);
+  }
+}
+
+function getRandomQuestion() {
+  if (usedQuestions.length === questions.length) {
+    usedQuestions = [];
+  }
+
+  let availableQuestions = questions.filter((_, index) => !usedQuestions.includes(index));
+  let randomQuestion = availableQuestions[Math.floor(Math.random() * availableQuestions.length)];
+  let questionIndex = questions.indexOf(randomQuestion);
+  usedQuestions.push(questionIndex);
+
+  return randomQuestion;
+}
+
+function showQuestion() {
+  feedback.innerText = '';
+  const q = getRandomQuestion();
+
+  questionText.innerText = q.sentence;
+  optionsBox.innerHTML = '';
+
+  q.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.innerText = opt;
+
+    btn.onclick = () => {
+      if (opt === q.correct) {
+        questionBox.style.display = 'none';
+      } else {
+        feedback.innerText = 'Спробуй ще раз!';
+      }
+    };
+
+    optionsBox.appendChild(btn);
+  });
+
+  questionBox.style.display = 'block';
+}
+
+function confetti() {
+  const colors = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#f72585', '#b5179e'];
+  const particles = [];
+
+  for (let i = 0; i < 140; i++) {
+    const el = document.createElement('div');
+    el.style.position = 'absolute';
+    el.style.width = '6px';
+    el.style.height = '10px';
+    el.style.background = colors[Math.floor(Math.random() * colors.length)];
+    el.style.left = window.innerWidth / 2 + 'px';
+    el.style.top = window.innerHeight / 2 + 'px';
+    el.style.zIndex = 9999;
+
+    document.body.appendChild(el);
+
+    particles.push({
+      el,
+      x: window.innerWidth / 2,
+      y: window.innerHeight / 2,
+      vx: (Math.random() - 0.5) * 14,
+      vy: (Math.random() - 0.5) * 14 - 5,
+      g: 0.25
+    });
+  }
+
+  function animateConfetti() {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+
+      p.vy += p.g;
+      p.x += p.vx;
+      p.y += p.vy;
+
+      p.el.style.left = p.x + 'px';
+      p.el.style.top = p.y + 'px';
+      p.el.style.transform = `rotate(${p.x + p.y}deg)`;
+      p.el.style.opacity = String(1 - p.y / window.innerHeight);
+
+      if (p.y > window.innerHeight + 80) {
+        p.el.remove();
+        particles.splice(i, 1);
+      }
+    }
+
+    if (particles.length > 0) requestAnimationFrame(animateConfetti);
+  }
+
+  animateConfetti();
+}
+
+function showWin() {
+  bubbles.forEach(b => b.style.display = 'none');
+  questionBox.style.display = 'none';
+  winScreen.style.display = 'block';
+  confetti();
+}
+
+winScreen.addEventListener('click', (e) => {
+  if (e.target.id === 'restartBtn') {
+    resetGame();
+  }
+});
+
+function animate() {
+  const w = container.offsetWidth;
+  const h = container.offsetHeight;
+
+  bubbles.forEach(b => {
+    let x = parseFloat(b.dataset.x);
+    let y = parseFloat(b.dataset.y);
+    let vx = parseFloat(b.dataset.vx);
+    let vy = parseFloat(b.dataset.vy);
+    const size = parseFloat(b.dataset.size);
+
+    x += vx;
+    y += vy;
+
+    if (x <= 0 || x + size >= w) {
+      vx *= -1;
+      x = Math.max(0, Math.min(x, w - size));
+    }
+
+    if (y <= 0 || y + size >= h) {
+      vy *= -1;
+      y = Math.max(0, Math.min(y, h - size));
+    }
+
+    b.dataset.x = x;
+    b.dataset.y = y;
+    b.dataset.vx = vx;
+    b.dataset.vy = vy;
+
+    b.style.left = x + 'px';
+    b.style.top = y + 'px';
+  });
+
+  requestAnimationFrame(animate);
+}
+
+createBubbles();
+animate();
+</script>
+</body>
+</html>
